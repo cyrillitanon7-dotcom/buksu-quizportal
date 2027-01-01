@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>quizernspasar — Institutional Assessment Platform</title>
+  <!-- Tailwind CSS via CDN for rapid utility styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Custom external stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    // Custom Tailwind theme configuration (BukSU-inspired Navy & Gold palette)
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: {
+              50: '#eef2f9',
+              100: '#d8e1f0',
+              200: '#b3c4e2',
+              600: '#1e3a6e',
+              700: '#162d59',
+              800: '#0f2042',
+              900: '#0a162e',
+              950: '#060d1c',
+            },
+            gold: {
+              300: '#fde047',
+              400: '#f5b82e',
+              500: '#d99a0b',
+              600: '#b47c06',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-navy-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Global Notification Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Custom Confirmation Modal (replaces browser alert/confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-2xl shadow-2xl max-w-md w-full p-6 fade-in">
+      <h3 id="confirmTitle" class="text-lg font-bold text-navy-900 dark:text-white mb-2">Confirm Action</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600 dark:text-slate-300 mb-6"></p>
+      <div class="flex justify-end gap-2">
+        <button id="confirmCancelBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-navy-800 dark:hover:bg-navy-700 text-slate-700 dark:text-slate-200 transition">Cancel</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-navy-800 hover:bg-navy-700 dark:bg-gold-500 dark:hover:bg-gold-400 text-white dark:text-navy-950 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header (hidden on Auth screen) -->
+  <header id="appHeader" class="hidden sticky top-0 z-40 bg-white/95 dark:bg-navy-900/95 backdrop-blur border-b border-slate-200 dark:border-navy-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-navy-800 to-navy-600 dark:from-gold-400 dark:to-gold-600 flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5 text-gold-400 dark:text-navy-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422A12.083 12.083 0 0112 20.055a12.083 12.083 0 01-6.16-9.477L12 14z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold tracking-tight text-navy-900 dark:text-white text-base sm:text-lg truncate">quizernspasar</span>
+            <span id="roleBadge" class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-gold-400/20 text-gold-600 dark:text-gold-300 border border-gold-400/30">Student</span>
+          </div>
+          <p id="headerUserEmail" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Light/Dark Theme Switcher -->
+        <button id="themeToggleBtn" class="p-2 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-slate-600 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-navy-700 transition" title="Toggle Light/Dark Mode">
+          <svg id="sunIcon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg id="moonIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+        <button id="signOutBtn" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-800 text-slate-700 dark:text-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 dark:hover:bg-red-950/40 dark:hover:text-red-300 transition">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full">
+
+    <!-- ==================== 1. AUTH / SIGN-IN SCREEN ==================== -->
+    <section id="authScreen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-navy-900 via-navy-800 to-slate-900">
+      <div class="w-full max-w-md fade-in">
+        <div class="text-center mb-6">
+          <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-400 to-gold-500 flex items-center justify-center mx-auto mb-4 shadow-xl shadow-gold-500/20">
+            <svg class="w-9 h-9 text-navy-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422A12.083 12.083 0 0112 20.055a12.083 12.083 0 01-6.16-9.477L12 14z"/>
+            </svg>
+          </div>
+          <h1 class="text-3xl font-extrabold text-white tracking-tight">quizernspasar</h1>
+          <p class="text-navy-100/80 text-sm mt-1">Institutional Online Assessment &amp; Analytics</p>
+        </div>
+
+        <div class="bg-white dark:bg-navy-900 rounded-2xl shadow-2xl border border-white/10 p-6 sm:p-8">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-center mb-2">Select Portal Role</p>
+          <div class="grid grid-cols-2 gap-2 mb-5">
+            <button type="button" id="selectRoleTeacherBtn" class="role-select-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border-2 border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-slate-600 dark:text-slate-300 transition flex items-center justify-center gap-1.5">
+              Enter as Teacher
+            </button>
+            <button type="button" id="selectRoleStudentBtn" class="role-select-btn py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold border-2 border-navy-800 dark:border-gold-400 bg-navy-50 dark:bg-navy-800 text-navy-900 dark:text-gold-300 transition flex items-center justify-center gap-1.5">
+              Enter as Student
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-navy-800 rounded-xl mb-5">
+            <button type="button" data-auth-tab="signin" class="auth-tab py-2 rounded-lg text-sm font-semibold bg-white dark:bg-navy-700 text-navy-900 dark:text-white shadow-sm transition">Sign In</button>
+            <button type="button" data-auth-tab="register" class="auth-tab py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 transition">Register Account</button>
+          </div>
+
+          <div id="authErrorBox" class="hidden mb-4 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs font-medium text-red-700 dark:text-red-300"></div>
+
+          <form id="authForm" class="space-y-4">
+            <div id="registerNameFields" class="hidden grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">First Name</label>
+                <input id="firstNameInput" type="text" placeholder="Juan" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm focus:outline-none focus:ring-2 focus:ring-gold-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Last Name</label>
+                <input id="lastNameInput" type="text" placeholder="Dela Cruz" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm focus:outline-none focus:ring-2 focus:ring-gold-400" />
+              </div>
+            </div>
+
+            <div id="registerSectionField" class="hidden">
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Course / Section (Students)</label>
+              <input id="sectionInput" type="text" placeholder="e.g., Ethics GE 102 - Sec A" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm focus:outline-none focus:ring-2 focus:ring-gold-400" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Institutional Email</label>
+              <input id="emailInput" type="email" required placeholder="name@student.buksu.edu.ph" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm focus:outline-none focus:ring-2 focus:ring-gold-400" />
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Allowed domain: <span id="allowedDomainHint" class="font-semibold text-navy-700 dark:text-gold-300">@student.buksu.edu.ph</span></p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Password</label>
+              <input id="passwordInput" type="password" required placeholder="••••••••" minlength="6" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm focus:outline-none focus:ring-2 focus:ring-gold-400" />
+            </div>
+
+            <button type="submit" id="authSubmitBtn" class="w-full py-2.5 rounded-xl font-bold text-sm bg-navy-800 hover:bg-navy-700 dark:bg-gold-500 dark:hover:bg-gold-400 text-white dark:text-navy-950 shadow-md transition">
+              Sign In as Student
+            </button>
+          </form>
+
+          <p class="text-[11px] text-slate-400 text-center mt-4 leading-relaxed">
+            Teachers: <span class="font-semibold text-navy-700 dark:text-gold-300">@buksu.edu.ph</span> • Students: <span class="font-semibold text-navy-700 dark:text-gold-300">@student.buksu.edu.ph</span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. TEACHER DASHBOARD ==================== -->
+    <section id="teacherScreen" class="hidden max-w-7xl mx-auto px-4 sm:px-6 py-6 fade-in">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div class="flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-navy-900 rounded-xl border border-slate-200 dark:border-navy-800 w-fit">
+          <button data-t-tab="quizzes" class="t-tab px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-navy-800 text-navy-900 dark:text-white shadow-sm transition">My Quizzes</button>
+          <button data-t-tab="results" class="t-tab px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 transition">Results &amp; Analytics</button>
+          <button data-t-tab="settings" class="t-tab px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-300 transition">Settings</button>
+        </div>
+
+        <button id="createQuizBtn" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-navy-800 hover:bg-navy-700 dark:bg-gold-500 dark:hover:bg-gold-400 text-white dark:text-navy-950 shadow-sm flex items-center gap-2 transition w-fit">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Create New Quiz
+        </button>
+      </div>
+
+      <!-- Tab: Quizzes List -->
+      <div id="tTabQuizzes" class="space-y-4">
+        <div id="teacherQuizzesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Tab: Quiz Builder -->
+      <div id="tTabBuilder" class="hidden space-y-6">
+        <div class="flex items-center justify-between gap-4 flex-wrap">
+          <div class="flex items-center gap-3">
+            <button id="builderBackBtn" class="p-2 rounded-xl border border-slate-200 dark:border-navy-700 bg-white dark:bg-navy-900 hover:bg-slate-50 dark:hover:bg-navy-800 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <h2 class="text-xl font-extrabold text-navy-900 dark:text-white">Quiz Builder &amp; Settings</h2>
+          </div>
+          <button id="saveQuizBtn" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-navy-800 hover:bg-navy-700 dark:bg-gold-500 dark:hover:bg-gold-400 text-white dark:text-navy-950 shadow-sm transition">
+            Save Quiz
+          </button>
+        </div>
+
+        <div class="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-5 sm:p-6 shadow-sm space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Quiz Title</label>
+              <input id="qTitleInput" type="text" placeholder="e.g., Midterm Assessment" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Course / Section</label>
+              <input id="qCourseInput" type="text" placeholder="e.g., Ethics GE 102" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Quiz Code</label>
+              <input id="qCodeInput" type="text" maxlength="10" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm font-mono uppercase" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Time Limit (mins)</label>
+              <input id="qTimeInput" type="number" min="0" value="30" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Max Attempts</label>
+              <input id="qAttemptsInput" type="number" min="1" value="1" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Allowed Student Domain</label>
+              <input id="qDomainInput" type="text" value="@student.buksu.edu.ph" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-6 pt-2">
+            <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+              <input id="qPublishedInput" type="checkbox" class="rounded accent-navy-800 dark:accent-gold-400 w-4 h-4" />
+              <span class="font-medium">Published (Visible to students)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+              <input id="qShuffleInput" type="checkbox" class="rounded accent-navy-800 dark:accent-gold-400 w-4 h-4" />
+              <span class="font-medium">Shuffle Questions</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-sm cursor-pointer">
+              <input id="qShowScoreInput" type="checkbox" checked class="rounded accent-navy-800 dark:accent-gold-400 w-4 h-4" />
+              <span class="font-medium">Show Score Immediately</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="builderQuestionsList" class="space-y-4"></div>
+
+        <div class="bg-white dark:bg-navy-900 rounded-2xl border-2 border-dashed border-slate-300 dark:border-navy-700 p-5 text-center">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Add Question Type</p>
+          <div id="addQuestionButtons" class="flex flex-wrap justify-center gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Tab: Results & Analytics -->
+      <div id="tTabResults" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-navy-900 p-4 rounded-2xl border border-slate-200 dark:border-navy-800">
+          <div class="flex items-center gap-3 flex-wrap">
+            <label class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Select Quiz:</label>
+            <select id="resultsQuizSelect" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm font-semibold"></select>
+          </div>
+          <button id="exportCsvBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition w-fit">
+            Export CSV
+          </button>
+        </div>
+
+        <div id="resultsStatsGrid" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+        <div class="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 overflow-hidden shadow-sm">
+          <div class="px-5 py-4 border-b border-slate-200 dark:border-navy-800 flex items-center justify-between gap-2">
+            <h3 class="font-bold text-navy-900 dark:text-white">Student Submissions</h3>
+            <span class="text-xs text-slate-500 dark:text-slate-400">Click any row to review answers</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 dark:bg-navy-800/70 text-xs uppercase text-slate-500 dark:text-slate-400 font-semibold">
+                <tr>
+                  <th class="px-4 py-3">Last Name</th>
+                  <th class="px-4 py-3">First Name</th>
+                  <th class="px-4 py-3">Institutional Email</th>
+                  <th class="px-4 py-3">Section</th>
+                  <th class="px-4 py-3">Score</th>
+                  <th class="px-4 py-3">%</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Submitted</th>
+                </tr>
+              </thead>
+              <tbody id="submissionsTableBody" class="divide-y divide-slate-100 dark:divide-navy-800"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Teacher Settings -->
+      <div id="tTabSettings" class="hidden max-w-2xl space-y-5">
+        <div class="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-6 shadow-sm space-y-4">
+          <h3 class="text-lg font-bold text-navy-900 dark:text-white">Institutional Access Settings</h3>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Default Allowed Student Email Domain</label>
+            <input id="settingDomainInput" type="text" value="@student.buksu.edu.ph" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Authorized Teacher Emails (comma-separated)</label>
+            <textarea id="settingTeachersInput" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm font-mono"></textarea>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="saveSettingsBtn" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-navy-800 hover:bg-navy-700 dark:bg-gold-500 dark:hover:bg-gold-400 text-white dark:text-navy-950 transition">
+              Save Settings
+            </button>
+            <button id="downloadJsonBackupBtn" class="px-5 py-2.5 rounded-xl text-sm font-semibold border border-slate-200 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800 transition">
+              Download JSON Backup
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. STUDENT PORTAL ==================== -->
+    <section id="studentScreen" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-6 fade-in space-y-6">
+      <div class="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-6 shadow-sm">
+        <h2 class="text-xl font-extrabold text-navy-900 dark:text-white mb-1">Join a Quiz by Code</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Enter the quiz code shared by your instructor or open the direct quiz link.</p>
+        <form id="joinCodeForm" class="flex flex-col sm:flex-row gap-3">
+          <input id="joinCodeInput" type="text" placeholder="e.g., ETH102" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-navy-700 bg-slate-50 dark:bg-navy-800 text-sm font-mono uppercase tracking-wider" />
+          <button type="submit" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-navy-800 hover:bg-navy-700 dark:bg-gold-500 dark:hover:bg-gold-400 text-white dark:text-navy-950 transition">Join Quiz</button>
+        </form>
+      </div>
+
+      <div>
+        <h3 class="text-lg font-bold text-navy-900 dark:text-white mb-3">Available Published Quizzes</h3>
+        <div id="studentQuizzesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. QUIZ TAKER SCREEN ==================== -->
+    <section id="quizTakerScreen" class="hidden max-w-3xl mx-auto px-4 sm:px-6 py-6 fade-in">
+      <div class="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-6 shadow-sm space-y-5">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <h2 id="takerQuizTitle" class="text-lg font-extrabold text-navy-900 dark:text-white"></h2>
+            <p id="takerProgressText" class="text-xs text-slate-500 dark:text-slate-400"></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="takerQTypeBadge" class="text-[11px] font-bold uppercase px-2.5 py-1 rounded-full bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-300"></span>
+            <span id="takerQPointsBadge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-gold-400/20 text-gold-600 dark:text-gold-300"></span>
+          </div>
+        </div>
+
+        <div class="w-full h-2 bg-slate-100 dark:bg-navy-800 rounded-full overflow-hidden">
+          <div id="takerProgressBar" class="h-full bg-navy-800 dark:bg-gold-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <p id="takerQPrompt" class="text-base sm:text-lg font-semibold text-navy-900 dark:text-white"></p>
+        <div id="takerQInputArea" class="space-y-2.5"></div>
+
+        <div class="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-navy-800">
+          <button id="takerPrevBtn" class="px-4 py-2 rounded-xl text-sm font-semibold border border-slate-200 dark:border-navy-700 hover:bg-slate-50 dark:hover:bg-navy-800 disabled:opacity-40 transition">Previous</button>
+          <div class="flex gap-2">
+            <button id="takerNextBtn" class="px-5 py-2 rounded-xl text-sm font-bold bg-navy-800 hover:bg-navy-700 dark:bg-gold-500 dark:hover:bg-gold-400 text-white dark:text-navy-950 transition">Next</button>
+            <button id="takerSubmitBtn" class="hidden px-5 py-2 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition">Submit Quiz</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. SUBMITTED SCREEN ==================== -->
+    <section id="submittedScreen" class="hidden max-w-md mx-auto px-4 sm:px-6 py-16 fade-in">
+      <div class="bg-white dark:bg-navy-900 rounded-2xl border border-slate-200 dark:border-navy-800 p-8 shadow-lg text-center space-y-4">
+        <div class="w-14 h-14 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-300 flex items-center justify-center mx-auto text-2xl font-bold">✓</div>
+        <h2 class="text-2xl font-extrabold text-navy-900 dark:text-white">Quiz Submitted!</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Your responses have been recorded.</p>
+        <div id="submittedScoreBox" class="p-4 rounded-xl bg-slate-50 dark:bg-navy-800 border border-slate-200 dark:border-navy-700">
+          <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Auto-Graded Score</p>
+          <p id="submittedScoreValue" class="text-3xl font-extrabold text-navy-900 dark:text-gold-400 mt-1"></p>
+          <p id="submittedPendingNote" class="hidden text-xs text-amber-600 dark:text-amber-400 mt-2">Includes essay questions awaiting teacher grading.</p>
+        </div>
+        <button id="backToPortalBtn" class="w-full py-2.5 rounded-xl font-bold text-sm bg-navy-800 hover:bg-navy-700 dark:bg-gold-500 dark:hover:bg-gold-400 text-white dark:text-navy-950 transition">Back to Student Portal</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Student Answer Review / Essay Grading Modal -->
+  <div id="gradeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-navy-900 border border-slate-200 dark:border-navy-700 rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-navy-800 flex items-center justify-between">
+        <div>
+          <h3 id="gradeModalTitle" class="text-lg font-bold text-navy-900 dark:text-white">Student Submission</h3>
+          <p id="gradeModalSubtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button id="closeGradeModalBtn" class="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-navy-800 text-slate-500 transition">✕</button>
+      </div>
+      <div id="gradeModalBody" class="p-6 overflow-y-auto space-y-4 flex-1"></div>
+      <div class="px-6 py-4 border-t border-slate-200 dark:border-navy-800 flex justify-end gap-2">
+        <button id="cancelGradeBtn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-navy-800 text-slate-700 dark:text-slate-200">Close</button>
+        <button id="saveGradeBtn" class="px-5 py-2 rounded-xl text-sm font-bold bg-navy-800 dark:bg-gold-500 text-white dark:text-navy-950">Save Updated Score</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Separate Modular JavaScript Files (upload all to the same GitHub folder) -->
+  <script src="auth.js"></script>
+  <script src="teacher.js"></script>
+  <script src="student.js"></script>
+</body>
+</html>
